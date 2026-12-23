@@ -1,0 +1,1073 @@
+openapi: 3.1.0
+info:
+  title: Online Bidding API
+  version: 1.0.0
+  description: API documentation for the Online Bidding System
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+  - url: https://online-bidding-service-0e7t.onrender.com
+    description: Render server
+tags:
+  - name: Authentication
+    description: User signup and login
+  - name: Categories
+    description: Category management
+  - name: Listings
+    description: Listing management
+  - name: Bids
+    description: Bid placement
+  - name: Watchlist
+    description: Watchlist management
+paths:
+  /api/auth/signup:
+    post:
+      tags:
+        - Authentication
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignupRequest'
+      responses:
+        '201':
+          description: User created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: Missing or invalid user information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Email is required
+        '409':
+          description: Email already in use
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Email has already been used
+
+  /api/auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: Log in and receive a JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken:
+                    type: string
+                example:
+                  accessToken: eyJhbGciOiJIUzI1NiIs...
+        '400':
+          description: Missing login fields
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Password is required
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Invalid credentials
+
+  /api/categories:
+    get:
+      tags:
+        - Categories
+      summary: Get all categories
+      responses:
+        '200':
+          description: List of categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+              example:
+                - id: 1
+                  name: Electronics
+                - id: 2
+                  name: Furniture
+                - id: 3
+                  name: Collectibles
+
+    post:
+      tags:
+        - Categories
+      summary: Create a category
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+      responses:
+        '201':
+          description: Category created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+              example:
+                id: 1
+                name: Electronics
+        '400':
+          description: Invalid or missing category name
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Name is required
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Not authenticated. Please provide a valid token.
+        '403':
+          description: Only admin accounts can create categories
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - 'Forbidden: insufficient permission'
+        '409':
+          description: Category name already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Category name already exists
+
+  /api/categories/{id}:
+    get:
+      tags:
+        - Categories
+      summary: Get a category by ID
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Category found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+              example:
+                id: 1
+                name: Electronics
+        '400':
+          description: Invalid category ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - ID must be a positive integer
+        '404':
+          description: Category not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Category 99 not found
+
+    put:
+      tags:
+        - Categories
+      summary: Update a category
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+      responses:
+        '200':
+          description: Category updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+              example:
+                id: 1
+                name: Electronics and Gadgets
+        '400':
+          description: Invalid category ID or name
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Name is required
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Not authenticated. Please provide a valid token.
+        '403':
+          description: Only admin accounts can update categories
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - 'Forbidden: insufficient permission'
+        '404':
+          description: Category not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Category 99 not found
+        '409':
+          description: Category name already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Category name already exists
+
+  /api/listings:
+    get:
+      tags:
+        - Listings
+      summary: Get all listings
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [OPEN, SOLD]
+        - name: categoryId
+          in: query
+          schema:
+            type: integer
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            enum: [createdAt, startingPrice]
+        - name: order
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+        - name: offset
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: List of listings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Listing'
+              example:
+                - id: 1
+                  title: Vintage Camera
+                  startingPrice: 50
+                  status: OPEN
+                  sellerId: 1
+                  categoryId: 3
+                  createdAt: '2026-12-01T12:00:00.000Z'
+                  seller:
+                    id: 1
+                    name: Alice Johnson
+                  category:
+                    id: 3
+                    name: Collectibles
+        '400':
+          description: Invalid query parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - status must be OPEN or SOLD
+
+    post:
+      tags:
+        - Listings
+      summary: Create a listing
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListingCreateRequest'
+      responses:
+        '201':
+          description: Listing created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+              example:
+                id: 1
+                title: Vintage Camera
+                startingPrice: 50
+                status: OPEN
+                sellerId: 1
+                categoryId: 3
+                createdAt: '2026-12-01T12:00:00.000Z'
+                seller:
+                  id: 1
+                  name: Alice Johnson
+                category:
+                  id: 3
+                  name: Collectibles
+        '400':
+          description: Invalid listing fields or category not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Title is required
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Not authenticated. Please provide a valid token.
+        '403':
+          description: Only user accounts can create listings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - 'Forbidden: insufficient permission'
+
+  /api/listings/{id}:
+    get:
+      tags:
+        - Listings
+      summary: Get a listing and its bids
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Listing details with bids sorted by amount
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+              example:
+                id: 1
+                title: Vintage Camera
+                startingPrice: 50
+                status: OPEN
+                sellerId: 1
+                categoryId: 3
+                createdAt: '2026-12-01T12:00:00.000Z'
+                seller:
+                  id: 1
+                  name: Alice Johnson
+                category:
+                  id: 3
+                  name: Collectibles
+                bids: []
+        '400':
+          description: Invalid listing ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - ID must be a positive integer
+        '404':
+          description: Listing not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Listing 99 not found
+
+    put:
+      tags:
+        - Listings
+      summary: Update a listing by ID
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListingUpdateRequest'
+      responses:
+        '200':
+          description: Listing updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+              example:
+                id: 2
+                title: Office Desk
+                startingPrice: 130
+                status: OPEN
+                sellerId: 1
+                categoryId: 2
+                createdAt: '2026-12-01T12:00:00.000Z'
+                seller:
+                  id: 1
+                  name: Alice Johnson
+                category:
+                  id: 2
+                  name: Furniture
+        '400':
+          description: Invalid fields, invalid category, or sold listing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Sold listings cannot be updated
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Not authenticated. Please provide a valid token.
+        '403':
+          description: User does not own the listing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - You cannot update this listing
+        '404':
+          description: Listing not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Listing 99 not found
+
+    delete:
+      tags:
+        - Listings
+      summary: Delete a listing by ID
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Listing deleted; no response body
+        '400':
+          description: Invalid ID or listing already sold
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Sold listings cannot be deleted
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Not authenticated. Please provide a valid token.
+        '403':
+          description: User does not have permission to delete the listing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - You cannot delete this listing
+        '404':
+          description: Listing not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Listing 99 not found
+
+  /api/listings/{id}/bids:
+    post:
+      tags:
+        - Bids
+      summary: Place a bid on a listing
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BidRequest'
+      responses:
+        '201':
+          description: Bid created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bid'
+              example:
+                id: 1
+                amount: 150
+                status: PENDING
+                bidderId: 2
+                listingId: 2
+                createdAt: '2026-12-01T12:00:00.000Z'
+        '400':
+          description: Invalid amount, bid too low, or listing is SOLD
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Bid amount must be higher than the current price
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Not authenticated. Please provide a valid token.
+        '403':
+          description: Seller or admin cannot place a bid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - You cannot place a bid on your own listing.
+        '404':
+          description: Listing not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Listing 99 not found
+
+  /api/listings/{id}/status:
+    patch:
+      tags:
+        - Listings
+      summary: Close a listing
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      description: The highest bid is accepted and the other bids are rejected.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Listing closed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+              example:
+                id: 2
+                title: Office Desk
+                startingPrice: 120
+                status: SOLD
+                sellerId: 1
+                categoryId: 2
+                createdAt: '2026-12-01T12:00:00.000Z'
+                seller:
+                  id: 1
+                  name: Alice Johnson
+                category:
+                  id: 2
+                  name: Furniture
+                bids:
+                  - id: 2
+                    amount: 180
+                    status: ACCEPTED
+                    bidderId: 3
+                    listingId: 2
+                    createdAt: '2026-12-01T12:10:00.000Z'
+                  - id: 1
+                    amount: 150
+                    status: REJECTED
+                    bidderId: 2
+                    listingId: 2
+                    createdAt: '2026-12-01T12:05:00.000Z'
+        '400':
+          description: Invalid ID, listing already sold, or listing has no bids
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Cannot close a listing without bids
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Not authenticated. Please provide a valid token.
+        '403':
+          description: User does not own the listing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - You cannot close this listing
+        '404':
+          description: Listing not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Listing 99 not found
+
+  /api/watchlist:
+    get:
+      tags:
+        - Watchlist
+      summary: Get the current user's watchlist
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Watchlist entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WatchlistItem'
+              example:
+                - userId: 2
+                  listingId: 2
+                  listing:
+                    id: 2
+                    title: Office Desk
+                    startingPrice: 120
+                    status: OPEN
+                    sellerId: 1
+                    categoryId: 2
+                    createdAt: '2026-12-01T12:00:00.000Z'
+                    seller:
+                      id: 1
+                      name: Alice Johnson
+                    category:
+                      id: 2
+                      name: Furniture
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Not authenticated. Please provide a valid token.
+
+  /api/watchlist/{listingId}:
+    post:
+      tags:
+        - Watchlist
+      summary: Add a listing to the watchlist
+      parameters:
+        - $ref: '#/components/parameters/WatchlistListingId'
+      security:
+        - bearerAuth: []
+      responses:
+        '201':
+          description: Listing added to watchlist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WatchlistEntry'
+              example:
+                userId: 2
+                listingId: 2
+        '400':
+          description: Invalid listing ID or listing not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Listing 99 not found
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Not authenticated. Please provide a valid token.
+        '409':
+          description: Listing already in watchlist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Listing is already in watchlist
+
+    delete:
+      tags:
+        - Watchlist
+      summary: Remove a listing from the watchlist
+      parameters:
+        - $ref: '#/components/parameters/WatchlistListingId'
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Listing removed; no response body
+        '400':
+          description: Invalid listing ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - listingId must be a positive integer
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Not authenticated. Please provide a valid token.
+        '404':
+          description: Listing is not in watchlist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                  - Listing is not in your watchlist
+
+components:
+  schemas:
+    SignupRequest:
+      type: object
+      required:
+        - email
+        - password
+        - name
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+        name:
+          type: string
+      example:
+        email: alice@example.com
+        password: Password123!
+        name: Alice Johnson
+
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+      example:
+        email: bob@example.com
+        password: Password123!
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+      example:
+        id: 1
+        email: alice@example.com
+        name: Alice Johnson
+        role: USER
+
+    ErrorResponse:
+      type: object
+      properties:
+        errors:
+          type: array
+          items:
+            type: string
+
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+      example:
+        id: 1
+        name: Electronics
+
+    CategoryRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+      example:
+        name: Electronics
+
+    ListingCreateRequest:
+      type: object
+      required:
+        - title
+        - startingPrice
+        - categoryId
+      properties:
+        title:
+          type: string
+        startingPrice:
+          type: number
+        categoryId:
+          type: integer
+      example:
+        title: Vintage Camera
+        startingPrice: 50
+        categoryId: 3
+
+    ListingUpdateRequest:
+      type: object
+      description: Provide at least one of title, startingPrice, or categoryId.
+      properties:
+        title:
+          type: string
+        startingPrice:
+          type: number
+        categoryId:
+          type: integer
+      example:
+        startingPrice: 130
+
+    Listing:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        startingPrice:
+          type: number
+        status:
+          type: string
+          enum: [OPEN, SOLD]
+        sellerId:
+          type: integer
+        categoryId:
+          type: integer
+        createdAt:
+          type: string
+        seller:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+        category:
+          $ref: '#/components/schemas/Category'
+        bids:
+          type: array
+          description: Bids are sorted from highest to lowest.
+          items:
+            $ref: '#/components/schemas/Bid'
+
+    Bid:
+      type: object
+      properties:
+        id:
+          type: integer
+        amount:
+          type: number
+        status:
+          type: string
+          enum: [PENDING, ACCEPTED, REJECTED]
+        bidderId:
+          type: integer
+        listingId:
+          type: integer
+        createdAt:
+          type: string
+
+    BidRequest:
+      type: object
+      required:
+        - amount
+      properties:
+        amount:
+          type: number
+      example:
+        amount: 150
+
+    WatchlistEntry:
+      type: object
+      properties:
+        userId:
+          type: integer
+        listingId:
+          type: integer
+      example:
+        userId: 2
+        listingId: 2
+
+    WatchlistItem:
+      type: object
+      properties:
+        userId:
+          type: integer
+        listingId:
+          type: integer
+        listing:
+          $ref: '#/components/schemas/Listing'
+  parameters:
+    ResourceId:
+      name: id
+      in: path
+      required: true
+      description: Resource ID
+      schema:
+        type: integer
+        example: 1
+
+    WatchlistListingId:
+      name: listingId
+      in: path
+      required: true
+      description: Listing ID
+      schema:
+        type: integer
+        example: 2
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
