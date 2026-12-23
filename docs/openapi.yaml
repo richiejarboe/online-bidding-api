@@ -6,8 +6,6 @@ info:
 servers:
   - url: http://localhost:3000
     description: Local development server
-  - url: https://online-bidding-service-0e7t.onrender.com
-    description: Render server
 tags:
   - name: Authentication
     description: User signup and login
